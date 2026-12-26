@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Générateur de fichiers PWA — Éclat d'Afrique</title>
+<style>
+  body{font-family:system-ui,sans-serif;padding:24px;max-width:700px;margin:auto;text-align:center;background:#f5f7fd;color:#10183a}
+  h1{font-size:1.4rem;color:#14246b}
+  .box{background:#fff;border:2px solid #14246b;border-radius:16px;padding:20px;margin:16px 0;box-shadow:6px 6px 0 #ffc43d}
+  button{padding:14px 22px;margin:8px;font-size:1rem;font-weight:700;background:#ffc43d;color:#10183a;border:0;border-radius:12px;cursor:pointer;box-shadow:3px 4px 0 #0004}
+  button:active{transform:translate(3px,4px);box-shadow:none}
+  svg{margin:10px auto;display:block}
+  code{background:#eef2ff;padding:2px 6px;border-radius:4px;font-size:.9em}
+</style>
+</head>
+<body>
+<h1>🎨 Générateur de fichiers PWA</h1>
+<p>Cliquez sur les 4 boutons, puis envoyez les 4 fichiers sur GitHub.</p>
+
+<div class="box">
+  <svg id="logo" viewBox="0 0 120 120" width="160" height="160" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="60" cy="60" r="56" fill="#14246b" stroke="#ffc43d" stroke-width="4"/>
+    <path d="M60 52v-7c0-4 9-5 9-12a9 9 0 0 0-18 0M60 52L22 79c-4 3-2 8 3 8h70c5 0 7-5 3-8L60 52"
+          fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M90 22q3 12 15 15q-12 3-15 15q-3-12-15-15q12-3 15-15z" fill="#ffc43d"/>
+  </svg>
+  <br>
+  <button onclick="genIcon(192)">1️⃣ icon-192.png</button>
+  <button onclick="genIcon(512)">2️⃣ icon-512.png</button>
+  <button onclick="genManifest()">3️⃣ manifest.json</button>
+  <button onclick="genSW()">4️⃣ sw.js</button>
+</div>
+
+<small>Astuce : utilisez Chrome ou Edge sur ordinateur pour le générateur (meilleur support de téléchargement).</small>
+
+<script>
+function genIcon(size) {
+  const svg = document.getElementById('logo');
+  const clone = svg.cloneNode(true);
+  clone.setAttribute('width', size);
+  clone.setAttribute('height', size);
+  const data = new XMLSerializer().serializeToString(clone);
+  const url = URL.createObjectURL(new Blob([data], {type:'image/svg+xml'}));
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    c.getContext('2d').drawImage(img, 0, 0, size, size);
+    URL.revokeObjectURL(url);
+    const a = document.createElement('a');
+    a.download = 'icon-' + size + '.png';
+    a.href = c.toDataURL('image/png');
+    a.click();
+  };
+  img.src = url;
+}
+
+function genManifest(){
+  const m = {
+    name: "Éclat d'Afrique Pressing",
+    short_name: "Éclat d'Afrique",
+    description: "Pressing à Bafoussam : lavage, repassage, canapés. Commandez sur WhatsApp.",
+    start_url: "./index.html",
+    scope: "./",
+    display: "standalone",
+    orientation: "portrait",
+    background_color: "#14246b",
+    theme_color: "#14246b",
+    lang: "fr",
+    icons: [
+      {src:"./icon-192.png",sizes:"192x192",type:"image/png",purpose:"any"},
+      {src:"./icon-512.png",sizes:"512x512",type:"image/png",purpose:"any"},
+      {src:"./icon-512.png",sizes:"512x512",type:"image/png",purpose:"maskable"}
+    ]
+  };
+  download('manifest.json', JSON.stringify(m, null, 2));
+}
+
+function genSW(){
+  const sw = `const CACHE = 'eclat-afrique-v3';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE).then(cache => {
+      return Promise.all(ASSETS.map(url => {
+        return fetch(url, { cache: 'reload' })
+          .then(res => cache.put(url, res))
+          .catch(() => cache.add(url).catch(() => {}));
+      }));
+    }).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.hostname.includes('supabase') || url.hostname.includes('wa.me')) return;
+  event.respondWith(
+    caches.match(event.request).then(cached => {
+      const network = fetch(event.request).then(res => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(event.request, copy));
+        }
+        return res;
+      }).catch(() => cached);
+      return cached || network;
+    })
+  );
+});`;
+  download('sw.js', sw);
+}
+
+function download(name, content){
+  const a = document.createElement('a');
+  a.download = name;
+  a.href = 'data:application/octet-stream;charset=utf-8,' + encodeURIComponent(content);
+  a.click();
+}
+</script>
+</body>
+</html>
