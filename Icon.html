@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Générateur d'icônes — Éclat d'Afrique</title>
+<style>
+  body{font-family:system-ui,sans-serif;padding:24px;max-width:600px;margin:auto;text-align:center}
+  h1{font-size:1.4rem}
+  svg{margin:20px auto;display:block;border-radius:16px}
+  button{padding:14px 22px;margin:8px;font-size:1rem;font-weight:700;
+    background:#ffc43d;color:#10183a;border:0;border-radius:12px;cursor:pointer}
+  button:active{transform:scale(.96)}
+  small{display:block;margin-top:16px;color:#666}
+</style>
+</head>
+<body>
+<h1>Générez les icônes de votre application</h1>
+<p>Cliquez sur les deux boutons, puis placez les fichiers téléchargés à la racine de votre dépôt GitHub.</p>
+
+<svg id="logo" viewBox="0 0 120 120" width="240" height="240" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="60" cy="60" r="56" fill="#14246b" stroke="#ffc43d" stroke-width="4"/>
+  <path d="M60 52v-7c0-4 9-5 9-12a9 9 0 0 0-18 0M60 52L22 79c-4 3-2 8 3 8h70c5 0 7-5 3-8L60 52"
+        fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M90 22q3 12 15 15q-12 3-15 15q-3-12-15-15q12-3 15-15z" fill="#ffc43d"/>
+</svg>
+
+<button onclick="generate(192)">📥 Télécharger icon-192.png</button>
+<button onclick="generate(512)">📥 Télécharger icon-512.png</button>
+<small>Astuce : si le téléchargement ne démarre pas, vérifiez que votre navigateur autorise les téléchargements.</small>
+
+<script>
+async function generate(size) {
+  const svg = document.getElementById('logo');
+  const clone = svg.cloneNode(true);
+  clone.setAttribute('width', size);
+  clone.setAttribute('height', size);
+
+  const svgData = new XMLSerializer().serializeToString(clone);
+  const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(svgBlob);
+
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  await new Promise((res, rej) => {
+    img.onload = res;
+    img.onerror = rej;
+    img.src = url;
+  });
+
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  canvas.getContext('2d').drawImage(img, 0, 0, size, size);
+  URL.revokeObjectURL(url);
+
+  const link = document.createElement('a');
+  link.download = 'icon-' + size + '.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+</script>
+</body>
+</html>
